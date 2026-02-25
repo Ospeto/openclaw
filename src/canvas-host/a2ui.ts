@@ -3,7 +3,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectMime } from "../media/mime.js";
-import { injectDigimonCanvasOverlay } from "./digimon-overlay.js";
 import { resolveFileWithinRoot } from "./file-resolver.js";
 
 export const A2UI_PATH = "/__openclaw__/a2ui";
@@ -197,9 +196,7 @@ export async function handleA2uiHttpRequest(
     if (mime === "text/html") {
       const buf = await result.handle.readFile({ encoding: "utf8" });
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-
-      let finalHtml = injectCanvasLiveReload(buf);
-      finalHtml = injectDigimonCanvasOverlay(finalHtml);
+      const finalHtml = injectCanvasLiveReload(buf);
 
       res.end(finalHtml);
       return true;

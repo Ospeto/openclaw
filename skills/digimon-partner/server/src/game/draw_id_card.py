@@ -3,8 +3,8 @@ from tempfile import NamedTemporaryFile
 
 from PIL import Image, ImageDraw, ImageFont
 
-from game.assets import AssetManager
-from game.models import DigimonState
+from src.game.assets import AssetManager
+from src.game.models import DigimonState
 
 
 async def render_id_card(state: DigimonState) -> str | None:

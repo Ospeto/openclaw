@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from nanobot.cli.commands import _make_provider
 from nanobot.config.loader import load_config
-from game.database import SessionLocal
-from game.models import EvolutionRule
+from src.game.database import SessionLocal
+from src.game.models import EvolutionRule
 
 from . import state
 from .encyclopedia import Digipedia

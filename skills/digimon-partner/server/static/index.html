@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digivice Partner</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #031518;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+        }
+
+        /* Digital World Background */
+        .digital-world {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            z-index: -2;
+            perspective: 800px;
+        }
+
+        .digital-grid {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background-image: linear-gradient(rgba(0, 255, 255, 0.15) 2px, transparent 2px), linear-gradient(90deg, rgba(0, 255, 255, 0.15) 2px, transparent 2px);
+            background-size: 80px 80px;
+            transform: rotateX(60deg);
+            animation: gridMove 10s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% {
+                transform: rotateX(60deg) translateY(0);
+            }
+
+            100% {
+                transform: rotateX(60deg) translateY(80px);
+            }
+        }
+
+        .cube {
+            position: absolute;
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            animation: floatCube linear infinite;
+            box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.2), 0 0 10px rgba(0, 255, 255, 0.4);
+        }
+
+        @keyframes floatCube {
+            0% {
+                transform: translateY(100vh) rotate(0deg) scale(0.5);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-50vh) rotate(360deg) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .hardware-wrapper {
+            position: relative;
+            width: 95vw;
+            max-width: 600px;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            animation: floatDevice 4s ease-in-out infinite;
+        }
+
+        @keyframes floatDevice {
+            0% {
+                transform: translateY(0px);
+                filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.8));
+            }
+
+            50% {
+                transform: translateY(-15px);
+                filter: drop-shadow(0 45px 50px rgba(0, 0, 0, 0.5));
+            }
+
+            100% {
+                transform: translateY(0px);
+                filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.8));
+            }
+        }
+
+        .img-casing {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            pointer-events: none;
+            object-fit: contain;
+        }
+
+        .hw-btn {
+            position: absolute;
+            background: transparent;
+            z-index: 10;
+            cursor: pointer;
+            border: none;
+            outline: none;
+        }
+
+        .hw-btn:active {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-left {
+            left: 9%;
+            top: 38%;
+            width: 20%;
+            height: 24%;
+            border-radius: 50%;
+        }
+
+        .btn-right-top {
+            right: 8%;
+            top: 33%;
+            width: 14%;
+            height: 12%;
+            border-radius: 30px;
+        }
+
+        .btn-right-bot {
+            right: 8%;
+            top: 56%;
+            width: 14%;
+            height: 12%;
+            border-radius: 30px;
+        }
+
+        /* DOM LCD properly covering the background blue gap */
+        .lcd-display {
+            position: absolute;
+            left: 31%;
+            top: 31%;
+            width: 38%;
+            height: 38%;
+            background-color: #799a80;
+            border-radius: 6px;
+            box-shadow: inset 4px 4px 15px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 2px solid #111;
+            color: #1a2e24;
+            z-index: 5;
+            font-size: 0.95rem;
+            font-weight: 800;
+        }
+
+        .lcd-display::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            background: repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(0, 10, 0, 0.08) 3px, rgba(0, 10, 0, 0.12) 5px);
+        }
+
+        .lcd-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #1a2e24;
+            padding-bottom: 2px;
+            margin-bottom: 3px;
+            padding: 4px;
+            font-size: 0.85em;
+            z-index: 5;
+            flex-shrink: 0;
+        }
+
+        .sprite-wrapper {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 4px;
+        }
+
+        /* Sprite upscaling */
+        .sprite-img {
+            width: 100%;
+            max-width: 150px;
+            height: auto;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+            filter: contrast(1.5) sepia(0.5);
+            animation: idleBounce 1.5s infinite alternate steps(2);
+        }
+
+        @keyframes idleBounce {
+            0% {
+                transform: translateY(2px);
+            }
+
+            100% {
+                transform: translateY(-2px);
+            }
+        }
+
+        @keyframes hatchShake {
+            0% {
+                transform: translate(1px, 1px) rotate(0deg);
+            }
+
+            25% {
+                transform: translate(-1px, -2px) rotate(-2deg);
+            }
+
+            50% {
+                transform: translate(-2px, 0px) rotate(2deg);
+            }
+
+            75% {
+                transform: translate(2px, 2px) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(1px, -1px) rotate(-2deg);
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 15px rgba(79, 195, 205, 0.6);
+            }
+
+            50% {
+                transform: scale(1.02);
+                box-shadow: 0 0 25px rgba(79, 195, 205, 1);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 15px rgba(79, 195, 205, 0.6);
+            }
+        }
+
+        .vitals-box {
+            position: absolute;
+            bottom: 4px;
+            left: 4px;
+            font-size: 0.65em;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 5;
+        }
+
+        .vital-line {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: 50px;
+        }
+
+        .vital-bar {
+            width: 34px;
+            height: 5px;
+            border: 1px solid #1a2e24;
+        }
+
+        .vital-fill {
+            height: 100%;
+            background-color: #1a2e24;
+            transition: width 0.3s;
+        }
+
+        /* Navigation */
+        .software-nav {
+            margin-top: 25px;
+            display: flex;
+            gap: 8px;
+            width: 95vw;
+            max-width: 500px;
+            justify-content: space-between;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            flex: 1;
+            background: rgba(11, 55, 69, 0.8);
+            backdrop-filter: blur(5px);
+            color: #4fc3cd;
+            border: 2px solid #4fc3cd;
+            border-radius: 8px;
+            padding: 14px 0;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.95);
+        }
+
+        .nav-btn.active {
+            background: #4fc3cd;
+            color: #031518;
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(79, 195, 205, 0.6);
+        }
+
+        /* --- THEMED FULLSCREEN MODALS --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 21, 24, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            flex-grow: 1;
+            border: 2px solid #4fc3cd;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(11, 55, 69, 0.9), rgba(3, 21, 24, 0.95));
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.15), inset 0 0 20px rgba(0, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(79, 195, 205, 0.03) 3px, rgba(79, 195, 205, 0.05) 4px);
+            pointer-events: none;
+        }
+
+        .modal-header {
+            background: rgba(79, 195, 205, 0.15);
+            border-bottom: 1px solid #4fc3cd;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4fc3cd;
+            text-shadow: 0 0 8px rgba(79, 195, 205, 0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #4fc3cd;
+            font-size: 1.5rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .modal-body {
+            padding: 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+            color: #aae0e5;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        /* Specific Modal Layouts */
+        .quest-list,
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .cyber-item {
+            border: 1px solid rgba(79, 195, 205, 0.3);
+            background: rgba(79, 195, 205, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cyber-item:hover,
+        .cyber-item:active {
+            background: rgba(79, 195, 205, 0.2);
+            border-color: #4fc3cd;
+        }
+
+        .cyber-btn {
+            background: #4fc3cd;
+            color: #031518;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-family: inherit;
+            flex-shrink: 0;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .cyber-btn:hover {
+            box-shadow: 0 0 10px rgba(79, 195, 205, 0.8);
+            transform: scale(1.05);
+        }
+
+        .cyber-btn:active {
+            transform: scale(0.9);
+            box-shadow: 0 0 15px rgba(79, 195, 205, 1);
+        }
+
+        /* Custom Toast Notification */
+        .cyber-toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(3, 21, 24, 0.9);
+            border: 1px solid #4fc3cd;
+            box-shadow: 0 0 15px rgba(79, 195, 205, 0.4);
+            color: #4fc3cd;
+            padding: 12px 20px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            text-align: center;
+            min-width: 200px;
+            max-width: 80%;
+            backdrop-filter: blur(5px);
+        }
+
+        .cyber-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .toast-title {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            border-bottom: 1px solid rgba(79, 195, 205, 0.3);
+            padding-bottom: 3px;
+        }
+
+        .evo-tree {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .evo-node {
+            padding: 10px;
+            border: 2px dashed #4fc3cd;
+            border-radius: 12px;
+            margin: auto;
+            text-align: center;
+            background: rgba(79, 195, 205, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 100px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="digital-world" id="bg-world">
+        <div class="digital-grid"></div>
+    </div>
+
+    <div class="hardware-wrapper">
+        <img class="img-casing" src="/static/digivice_proper.png" alt="Digivice Render" />
+
+        <div class="hw-btn btn-left" onclick="lcdCycleMenu()"></div>
+        <div class="hw-btn btn-right-top" onclick="lcdSelect()"></div>
+        <div class="hw-btn btn-right-bot" onclick="lcdCancel()"></div>
+
+        <div class="lcd-display">
+            <div class="lcd-header">
+                <span id="digi-name">WAIT..</span>
+                <span>L<span id="digi-level">?</span></span>
+            </div>
+
+            <div class="sprite-wrapper">
+                <img src="" id="sprite-img" class="sprite-img" alt="Digimon" style="display:none;">
+
+                <!-- IDLE VITALS -->
+                <div class="vitals-box" id="lcd-vitals">
+                    <div class="vital-line">HP <div class="vital-bar">
+                            <div class="vital-fill" id="hp-bar" style="width:100%;"></div>
+                        </div>
+                    </div>
+                    <div class="vital-line">EN <div class="vital-bar">
+                            <div class="vital-fill" id="en-bar" style="width:100%;"></div>
+                        </div>
+                    </div>
+                    <div class="vital-line">HG <div class="vital-bar">
+                            <div class="vital-fill" id="hg-bar" style="width:100%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MENU BAR -->
+                <div class="lcd-menu-bar" id="lcd-menu-bar"
+                    style="display: none; position: absolute; bottom: 4px; width: 100%; text-align: center; font-size: 1.1em; letter-spacing: 1px;">
+                    ◄ <span id="lcd-menu-text">FEED</span> ►
+                </div>
+
+                <!-- POMODORO VIEW -->
+                <div id="lcd-pomodoro"
+                    style="display: none; position: absolute; bottom: 4px; width: 100%; text-align: center; font-size: 1.2em;">
+                    <span id="pomo-time">25:00</span>
+                </div>
+            </div>
+            <div class="vital-line">HG <div class="vital-bar">
+                    <div class="vital-fill" id="hg-bar" style="width:100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+    </div>
+
+    <!-- Software App Navigation (bottom row) -->
+    <div class="software-nav" id="software-nav">
+        <div class="nav-btn active" onclick="closeModals()">HOME</div>
+        <div class="nav-btn" onclick="openModal('shop')">SHOP</div>
+        <div class="nav-btn" onclick="openModal('roster')">TEAM</div>
+        <div class="nav-btn" onclick="openModal('farm')">FARM</div>
+        <div class="nav-btn" onclick="openModal('incubator')">EGGS</div>
+        <div class="nav-btn" onclick="openModal('dterm')">ITEMS</div>
+    </div>
+
+    <!-- Themed Full-Screen Overlays -->
+    <div id="quest-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// ENCRYPTION TARGETS</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body quest-list">
+                <div class="cyber-item">
+                    <div>
+                        <strong>[!] FIREWALL SCAN</strong>
+                        <div style="font-size:0.8em; opacity:0.8; margin-top:5px;">Hack into the D-Terminal.</div>
+                    </div>
+                    <button class="cyber-btn" onclick="triggerAction('quest', 'scan')">EXEC</button>
+                </div>
+                <!-- Placeholder for dynamic quests -->
+            </div>
+        </div>
+    </div>
+
+    <div id="evo-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// EVOLUTION TREE</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body evo-tree" id="evo-tree-container">
+                <!-- Dynamically populated via fetchEvoTree() -->
+            </div>
+        </div>
+    </div>
+
+    <div id="shop-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// BLACK MARKET</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body shop-list">
+                <div style="margin-bottom: 15px; color: #fff; text-align: right;">CREDITS: <strong
+                        id="bits-count">0</strong></div>
+                <div class="cyber-item" onclick="triggerAction('shop', 'meat')">
+                    <span>DIGI-MEAT</span>
+                    <strong style="color:#fff;">50 ₿</strong>
+                </div>
+                <div class="cyber-item" onclick="triggerAction('shop', 'egg')">
+                    <span>DIGITAMA (EGG)</span>
+                    <strong style="color:#fff;">100 ₿</strong>
+                </div>
+                <div class="cyber-item" onclick="triggerAction('shop', 'pill')">
+                    <span>RECOVERY PILL</span>
+                    <strong style="color:#fff;">30 ₿</strong>
+                </div>
+                <div class="cyber-item" onclick="triggerAction('shop', 'x-anti')">
+                    <span>X-ANTIBODY</span>
+                    <strong style="color:#fff;">5000 ₿</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="roster-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// PARTNER ROSTER</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body roster-list" id="roster-container">
+                <!-- Dynamically populated via fetchRoster() -->
+            </div>
+        </div>
+    </div>
+
+    <div id="farm-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// DIGIFARM</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body roster-list" id="farm-container">
+                <!-- Dynamically populated via fetchFarm() -->
+            </div>
+        </div>
+    </div>
+
+    <div id="incubator-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// INCUBATOR</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body roster-list" id="incubator-container">
+                <!-- Dynamically populated via fetchIncubator() -->
+            </div>
+        </div>
+    </div>
+
+    <div id="dterm-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>// D-TERMINAL</span>
+                <button class="close-btn" onclick="closeModals()">✕</button>
+            </div>
+            <div class="modal-body roster-list" id="dterm-container">
+                <!-- Dynamically populated via fetchInventory() -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification Container -->
+    <div id="cyber-toast" class="cyber-toast"></div>
+
+    <script>
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) {
+            tg.expand();
+            tg.ready();
+        }
+
+        // Use dummy data if Telegram is not available
+        const getInitData = () => tg && tg.initData ? tg.initData : "dummy";
+
+        function showToast(message, title = "SYSTEM UPDATE") {
+            const toast = document.getElementById('cyber-toast');
+            toast.innerHTML = `<span class="toast-title">${title}</span>${message.replace(/\n/g, '<br>')}`;
+            toast.classList.add('show');
+
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // Setup background cubes
+        const bg = document.getElementById('bg-world');
+        for (let i = 0; i < 12; i++) {
+            const c = document.createElement('div'); c.className = 'cube';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.width = c.style.height = (Math.random() * 40 + 15) + 'px';
+            c.style.animationDuration = (Math.random() * 8 + 5) + 's';
+            c.style.animationDelay = (Math.random() * 5) + 's';
+            bg.appendChild(c);
+        }
+
+        // Modal Logic
+        function openModal(id) {
+            closeModals();
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            // Find corresponding button
+            const targetBtn = document.querySelector(`.nav-btn[onclick="openModal('${id}')"]`);
+            if (targetBtn) targetBtn.classList.add('active');
+
+            document.getElementById(`${id}-modal`).classList.add('open');
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+            if (id === 'quest') {
+                fetchTasks();
+            } else if (id === 'evo') {
+                fetchEvoTree();
+            } else if (id === 'roster') {
+                fetchRoster();
+            } else if (id === 'farm') {
+                fetchFarm();
+            } else if (id === 'incubator') {
+                fetchIncubator();
+            } else if (id === 'dterm') {
+                fetchInventory();
+            }
+        }
+
+        async function fetchRoster() {
+            const listDiv = document.getElementById('roster-container');
+            listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd;">[ SCANNING LOCAL NETWORK... ]</div>';
+
+            try {
+                const res = await fetch('/twa/api/roster', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    listDiv.innerHTML = '';
+                    if (data.roster.length === 0) {
+                        listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd; opacity:0.7;">NO PARTNERS FOUND.</div>';
+                        return;
+                    }
+
+                    data.roster.forEach(d => {
+                        const item = document.createElement('div');
+                        item.className = 'cyber-item';
+                        item.style.opacity = d.is_active ? '0.5' : '1';
+                        item.style.pointerEvents = d.is_active ? 'none' : 'auto';
+                        item.innerHTML = `
+                            <div style="flex: 1; display: flex; align-items: center; gap: 10px;">
+                                <img src="/twa/api/sprite/${d.name}" style="height:40px; background: rgba(255,255,255,0.8); border-radius: 8px; padding: 2px;">
+                                <div>
+                                    <strong>${d.name.toUpperCase()}</strong>
+                                    <div style="font-size:0.8em; opacity:0.8; margin-top:2px;">Level: ${d.level} | HP: ${d.current_hp}</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:5px; align-items: flex-end;">
+                                <button class="cyber-btn" style="font-size: 0.6em; width: 100%;" onclick="selectPartner(${d.id})">${d.is_active ? 'ACTIVE' : 'SELECT'}</button>
+                                ${d.name === 'Digitama'
+                                ? `<button class="cyber-btn" style="font-size: 0.6em; width: 100%;" onclick="transferDigimon(${d.id}, 'incubator')">TO INCUBATOR</button>`
+                                : `<button class="cyber-btn" style="font-size: 0.6em; width: 100%;" onclick="transferDigimon(${d.id}, 'farm')">TO FARM</button>`
+                            }
+                            </div>
+                        `;
+                        listDiv.appendChild(item);
+                    });
+                } else {
+                    listDiv.innerHTML = '<div style="text-align:center; color:red;">ERROR CONNECTING TO SERVER</div>';
+                }
+            } catch (e) {
+                listDiv.innerHTML = '<div style="text-align:center; color:red;">NETWORK ERROR</div>';
+            }
+        }
+
+        async function fetchFarm() {
+            const listDiv = document.getElementById('farm-container');
+            listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd;">[ SCANNING DIGIFARM... ]</div>';
+            try {
+                const res = await fetch('/twa/api/farm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    listDiv.innerHTML = '';
+                    if (data.farm.length === 0) {
+                        listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd; opacity:0.7;">FARM IS EMPTY.</div>';
+                        return;
+                    }
+                    data.farm.forEach(d => {
+                        const item = document.createElement('div');
+                        item.className = 'cyber-item';
+                        item.innerHTML = `
+                            <div style="flex: 1; display: flex; align-items: center; gap: 10px;">
+                                <img src="/twa/api/sprite/${d.name}" style="height:40px; background: rgba(255,255,255,0.8); border-radius: 8px; padding: 2px;">
+                                <div>
+                                    <strong>${d.name.toUpperCase()}</strong>
+                                    <div style="font-size:0.8em; opacity:0.8; margin-top:2px;">Level: ${d.level} | HP: ${d.current_hp}</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:5px;">
+                                <button class="cyber-btn" style="font-size: 0.6em;" onclick="transferDigimon(${d.id}, 'roster')">TO ROSTER</button>
+                            </div>
+                        `;
+                        listDiv.appendChild(item);
+                    });
+                }
+            } catch (e) { }
+        }
+
+        async function fetchIncubator() {
+            const listDiv = document.getElementById('incubator-container');
+            listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd;">[ CHECKING EGGS... ]</div>';
+            try {
+                const res = await fetch('/twa/api/incubator', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    listDiv.innerHTML = '';
+                    if (data.incubator.length === 0) {
+                        listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd; opacity:0.7;">NO EGGS.</div>';
+                        return;
+                    }
+                    data.incubator.forEach(d => {
+                        const item = document.createElement('div');
+                        item.className = 'cyber-item';
+                        item.innerHTML = `
+                            <div style="flex: 1; display: flex; align-items: center; gap: 10px;">
+                                <img src="/twa/api/sprite/${d.name}" style="height:40px; background: rgba(255,255,255,0.8); border-radius: 8px; padding: 2px;">
+                                <div>
+                                    <strong>${d.name.toUpperCase()}</strong>
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:5px;">
+                                <button class="cyber-btn" style="font-size: 0.6em;" onclick="transferDigimon(${d.id}, 'roster')">HATCH TO ROSTER</button>
+                            </div>
+                        `;
+                        listDiv.appendChild(item);
+                    });
+                }
+            } catch (e) { }
+        }
+
+        async function fetchInventory() {
+            const listDiv = document.getElementById('dterm-container');
+            listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd;">[ SCANNING TERMINAL... ]</div>';
+            try {
+                const res = await fetch('/twa/api/inventory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    listDiv.innerHTML = `
+                        <div style="margin-bottom: 15px; color: #4fc3cd; text-align: center; border-bottom: 1px solid #4fc3cd; padding-bottom: 5px;">
+                            CURRENT BALANCE: <strong style="color:#fff;">${data.bits} ₿</strong>
+                        </div>
+                    `;
+
+                    if (Object.keys(data.items).length === 0) {
+                        listDiv.innerHTML += '<div style="text-align:center; color:#4fc3cd; opacity:0.7;">INVENTORY EMPTY.</div>';
+                        return;
+                    }
+
+                    Object.keys(data.items).forEach(itemName => {
+                        const item = document.createElement('div');
+                        item.className = 'cyber-item';
+                        item.innerHTML = `
+                            <div style="flex: 1;">
+                                <strong>${itemName.toUpperCase()}</strong>
+                            </div>
+                            <strong style="color:#fff;">x${data.items[itemName]}</strong>
+                        `;
+                        listDiv.appendChild(item);
+                    });
+                }
+            } catch (e) { }
+        }
+
+        async function transferDigimon(digimonId, targetLocation) {
+            closeModals();
+            try {
+                const res = await fetch('/twa/api/transfer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData(), digimon_id: digimonId, target_location: targetLocation })
+                });
+
+                if (res.ok) {
+                    showToast('Transferred successfully', 'SYSTEM UPDATE');
+                    await fetchVitals();
+                } else {
+                    const data = await res.json();
+                    showToast(data.detail || 'Transfer failed', 'ERROR');
+                }
+            } catch (e) {
+                showToast('Network error while transferring', 'ERROR');
+            }
+        }
+
+        async function selectPartner(digimonId) {
+            closeModals();
+            try {
+                const res = await fetch('/twa/api/roster/select', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData(), digimon_id: digimonId })
+                });
+
+                if (res.ok) {
+                    showToast('Partner switched successfully', 'SYSTEM UPDATE');
+                    await fetchVitals();
+                } else {
+                    showToast('Failed to switch partner', 'ERROR');
+                }
+            } catch (e) {
+                showToast('Network error while switching partner', 'ERROR');
+            }
+        }
+
+        function closeModals() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+            const homeBtn = document.querySelector('.nav-btn[onclick="closeModals()"]');
+            if (homeBtn) homeBtn.classList.add('active'); // Set HOME active
+
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        }
+
+        async function fetchTasks() {
+            const listDiv = document.querySelector('.quest-list');
+            listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd;">[ SCANNING NETWORKS... ]</div>';
+
+            try {
+                const res = await fetch('/twa/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (!data.tasks || data.tasks.length === 0) {
+                        listDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd; opacity:0.7;">NO THREATS DETECTED.<br>ALL SYSTEMS CLEAR.</div>';
+                        return;
+                    }
+
+                    listDiv.innerHTML = '';
+                    data.tasks.forEach(task => {
+                        const item = document.createElement('div');
+                        item.className = 'cyber-item';
+                        item.innerHTML = `
+                            <div style="flex: 1; padding-right: 15px;">
+                                <strong>[!] ${task.title}</strong>
+                                <div style="font-size:0.8em; opacity:0.8; margin-top:5px;">Source: ${task.source}</div>
+                            </div>
+                            <button class="cyber-btn" onclick="completeTask('${task.id}', this)">EXEC</button>
+                        `;
+                        listDiv.appendChild(item);
+                    });
+                } else {
+                    listDiv.innerHTML = '<div style="text-align:center; color:red;">ERROR CONNECTING TO SERVER</div>';
+                }
+            } catch (e) {
+                listDiv.innerHTML = '<div style="text-align:center; color:red;">NETWORK ERROR</div>';
+            }
+        }
+
+        async function completeTask(taskId, btn) {
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('rigid');
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'WAIT...';
+                btn.style.opacity = '0.5';
+            }
+
+            try {
+                const res = await fetch(`/twa/api/tasks/${taskId}/complete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (e) {
+                    data = { detail: "Server error parsing response." };
+                }
+
+                if (res.ok) {
+                    // Update UI gracefully via await before blocking
+                    await fetchTasks();
+                    await fetchVitals();
+
+                    if (data.status !== "already_completed") {
+                        const msg = `Gained: ${data.combat_result?.exp || 0} EXP\nLoot: ${data.combat_result?.bits || 0} Bits`;
+                        showToast(msg, "MISSION COMPLETE");
+                    }
+                } else {
+                    const errMsg = data.detail || "Failed to sync task completion.";
+                    showToast(errMsg, "SYNC ERROR");
+
+                    if (btn) { btn.disabled = false; btn.innerText = 'EXEC'; btn.style.opacity = '1'; }
+                }
+            } catch (e) {
+                showToast("Network error during execution", "NETWORK ERROR");
+
+                if (btn) { btn.disabled = false; btn.innerText = 'EXEC'; btn.style.opacity = '1'; }
+            }
+        }
+
+        async function fetchEvoTree() {
+            const treeDiv = document.getElementById('evo-tree-container');
+            treeDiv.innerHTML = '<div style="text-align:center; color:#4fc3cd; margin-top:20px;">[ COMPILING DATA... ]</div>';
+
+            try {
+                const res = await fetch('/twa/api/evolution_tree', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: getInitData() })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    let html = '';
+
+                    if (data.prev) {
+                        html += `
+                            <div class="evo-node" style="opacity: 0.8; padding: 5px; border-color: rgba(79, 195, 205, 0.4);">
+                                ${data.prev.image ? `<img src="${data.prev.image}" style="height:40px; background: rgba(255,255,255,0.7); border-radius: 8px; padding: 2px;">` : ''}
+                                <div style="font-size: 0.8em">${data.prev.name.toUpperCase()}</div>
+                            </div>
+                            <div style="margin: 5px 0; color: #4fc3cd; font-size: 0.8em; opacity: 0.6;">▼</div>
+                        `;
+                    }
+
+                    // Current Digimon
+                    html += `
+                        <div style="text-align: center; font-size: 1.4rem; color: #fff; font-weight: bold; margin: 10px 0; text-shadow: 0 0 10px #4fc3cd;">
+                            ${data.current_image ? `<img src="${data.current_image}" style="height:80px; background: #fff; border-radius: 50%; padding: 10px; box-shadow: 0 0 20px #4fc3cd, inset 0 0 10px rgba(0,0,0,0.1); border: 2px solid #4fc3cd;">` : ''}
+                            <div style="margin-top: 10px;">${data.current.toUpperCase()}</div>
+                        </div>
+                    `;
+
+                    function renderTree(nodes, isRoot = false) {
+                        if (!nodes || nodes.length === 0) return '';
+                        let branchHtml = `<div style="display: flex; gap: 15px; justify-content: center; width: 100%; margin-top: ${isRoot ? '0' : '15px'};">`;
+                        nodes.forEach(n => {
+                            branchHtml += `
+                                <div style="display: flex; flex-direction: column; align-items: center; max-width: 140px;">
+                                    <div class="evo-node" style="width: 100%; box-sizing: border-box;">
+                                        ${n.image ? `<img src="${n.image}" style="height:50px; background: rgba(255,255,255,0.8); border-radius: 10px; padding: 4px; border: 1px solid rgba(79,195,205,0.5);">` : ''}
+                                        <div style="font-size: 0.9em; font-weight: bold; margin-top: 8px; color: #fff;">${n.name.toUpperCase()}</div>
+                                        <div style="font-size: 0.65em; opacity: 0.8; margin-top: 8px; color: #aae0e5;">${n.condition || 'Hidden Req.'}</div>
+                                    </div>
+                                    ${n.next && n.next.length > 0 ? `<div style="margin: 10px 0; color: #4fc3cd; font-size: 0.8em; opacity: 0.6;">▼</div>` + renderTree(n.next) : ''}
+                                </div>
+                            `;
+                        });
+                        branchHtml += `</div>`;
+                        return branchHtml;
+                    }
+
+                    if (data.next && data.next.length > 0) {
+                        html += `<div style="margin: 10px 0; color: #4fc3cd;">▼ ▼ ▼</div>`;
+                        html += renderTree(data.next, true);
+                    } else if (data.current !== "Digitama") {
+                        html += `
+                            <div style="margin: 15px 0; color: #4fc3cd;">▼</div>
+                            <div class="evo-node" style="opacity: 0.5;">
+                                DATA LOCKED<br><span style="font-size: 0.6em;">MAX STAGE REACHED</span>
+                            </div>
+                        `;
+                    }
+
+                    treeDiv.innerHTML = html;
+                } else {
+                    treeDiv.innerHTML = '<div style="text-align:center; color:red;">ERROR CONNECTING TO COMPENDIUM</div>';
+                }
+            } catch (e) {
+                treeDiv.innerHTML = '<div style="text-align:center; color:red;">NETWORK ERROR</div>';
+            }
+        }
+
+        // Vitals Fetching
+        async function fetchVitals() {
+            try {
+                const res = await fetch('/twa/api/vitals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: getInitData() }) });
+                if (res.ok) {
+                    const d = await res.json();
+
+                    if (d.active_digimon.name === 'Digitama') {
+                        lcdMenus = ['HATCH'];
+                        if (currentMenuIdx >= lcdMenus.length) currentMenuIdx = 0;
+                        lcdState = 'IDLE';
+                        updateLcdUI();
+
+                        document.getElementById('software-nav').innerHTML = `
+                            <div class="nav-btn active" style="flex: 1; background: #4fc3cd; color: #031518; animation: pulse 2s infinite;" onclick="requestHatch()">START HATCHING</div>
+                        `;
+                    } else {
+                        if (lcdMenus.length === 1 && lcdMenus[0] === 'HATCH') {
+                            lcdMenus = ['FEED', 'PLAY', 'TRAIN', 'QUEST', 'STATS'];
+                            currentMenuIdx = 0;
+                            if (lcdState === 'MENU') document.getElementById('lcd-menu-text').innerText = lcdMenus[currentMenuIdx];
+                        }
+
+                        document.getElementById('software-nav').innerHTML = `
+                            <div class="nav-btn active" onclick="closeModals()">HOME</div>
+                            <div class="nav-btn" onclick="openModal('quest')">QUEST</div>
+                            <div class="nav-btn" onclick="openModal('evo')">EVO</div>
+                            <div class="nav-btn" onclick="openModal('shop')">SHOP</div>
+                        `;
+                    }
+
+                    document.getElementById('digi-name').innerText = d.active_digimon.name.substring(0, 8).toUpperCase();
+                    document.getElementById('digi-level').innerText = d.active_digimon.level;
+                    document.getElementById('hp-bar').style.width = d.active_digimon.hp + '%';
+                    document.getElementById('en-bar').style.width = d.active_digimon.energy + '%';
+                    document.getElementById('hg-bar').style.width = d.active_digimon.hunger + '%';
+                    document.getElementById('bits-count').innerText = d.active_digimon.bits || 0;
+                    if (d.active_digimon.sprite) {
+                        const img = document.getElementById('sprite-img');
+                        if (d.active_digimon.name === 'Digitama') {
+                            img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext y=".9em" font-size="90"%3E%F0%9F%A5%9A%3C/text%3E%3C/svg%3E';
+                        } else {
+                            img.src = d.active_digimon.sprite.replace('/twa/api/sprite/', 'https://digi-api.com/images/digimon/w/') + ".png";
+                        }
+                        img.style.display = 'block';
+                    }
+                } else {
+                    const err = await res.text();
+                    document.getElementById('digi-name').innerText = "ERR " + res.status;
+                    document.getElementById('lcd-menu-text').innerText = err.substring(0, 15);
+                }
+            } catch (e) {
+                document.getElementById('digi-name').innerText = "JS CRASH";
+                document.getElementById('lcd-menu-text').innerText = 'ERROR';
+                console.error(e);
+            }
+        }
+
+        // LCD Hardware Controls
+        let lcdState = 'IDLE'; // IDLE, MENU, POMO
+        let lcdMenus = ['FEED', 'PLAY', 'TRAIN', 'QUEST', 'STATS'];
+        let currentMenuIdx = 0;
+
+        let pomoTime = 25 * 60; // 25 mins
+        let pomoInterval = null;
+
+        function updateLcdUI() {
+            document.getElementById('lcd-vitals').style.display = (lcdState === 'IDLE') ? 'flex' : 'none';
+            document.getElementById('lcd-menu-bar').style.display = (lcdState === 'MENU') ? 'block' : 'none';
+            document.getElementById('lcd-pomodoro').style.display = (lcdState === 'POMO') ? 'block' : 'none';
+
+            if (lcdState === 'MENU') {
+                document.getElementById('lcd-menu-text').innerText = lcdMenus[currentMenuIdx];
+            }
+        }
+
+        function bounceSprite() {
+            const img = document.getElementById('sprite-img');
+            if (img) {
+                img.style.transform = 'scale(1.2) rotate(-5deg)';
+                setTimeout(() => { img.style.transform = ''; }, 200);
+            }
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function lcdCycleMenu() {
+            bounceSprite();
+            if (lcdState === 'IDLE') {
+                lcdState = 'MENU';
+            } else if (lcdState === 'MENU') {
+                currentMenuIdx = (currentMenuIdx + 1) % lcdMenus.length;
+            } else if (lcdState === 'POMO') {
+                // Cycle menu while in pomo? Let's ignore for now.
+            }
+            updateLcdUI();
+        }
+
+        function lcdCancel() {
+            bounceSprite();
+            if (lcdState === 'POMO') {
+                clearInterval(pomoInterval);
+                pomoInterval = null;
+                pomoTime = 25 * 60;
+                document.getElementById('pomo-time').innerText = "25:00";
+            }
+            lcdState = 'IDLE';
+            updateLcdUI();
+        }
+
+        function formatTime(s) {
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${m.toString().padStart(2, '0')}:${r.toString().padStart(2, '0')}`;
+        }
+
+        async function requestHatch() {
+            const hatchBody = {
+                initData: getInitData(),
+                latitude: 0,
+                longitude: 0,
+                utc_offset: -(new Date().getTimezoneOffset())
+            };
+
+            const doHatch = async () => {
+                const img = document.getElementById('sprite-img');
+                if (img) img.style.animation = 'hatchShake 0.1s infinite';
+                document.getElementById('lcd-menu-text').innerText = 'HATCHING...';
+                lcdState = 'MENU';
+                updateLcdUI();
+
+                try {
+                    const res = await fetch('/twa/api/hatch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(hatchBody)
+                    });
+
+                    if (img) img.style.animation = 'idleBounce 1.5s infinite alternate steps(2)';
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (tg && tg.showAlert) {
+                            tg.showAlert(`Oh! The egg hatched into a ${data.digimon.species}!\nWeather: ${data.digimon.weather_cond}\nHour: ${data.digimon.time_hour}`);
+                        } else {
+                            alert(`Hatched into ${data.digimon.species}!`);
+                        }
+                        lcdState = 'IDLE';
+                        fetchVitals();
+                    } else {
+                        const errData = await res.json();
+                        if (tg && tg.showAlert) tg.showAlert(`Hatch Failed: ${errData.detail || 'Unknown error'}`);
+                        lcdState = 'IDLE';
+                        updateLcdUI();
+                    }
+                } catch (e) {
+                    if (img) img.style.animation = 'idleBounce 1.5s infinite alternate steps(2)';
+                    if (tg && tg.showAlert) tg.showAlert('Network error during hatching.');
+                    lcdState = 'IDLE';
+                    updateLcdUI();
+                }
+            };
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((pos) => {
+                    hatchBody.latitude = pos.coords.latitude;
+                    hatchBody.longitude = pos.coords.longitude;
+                    doHatch();
+                }, (err) => {
+                    doHatch(); // fallback
+                }, { timeout: 3000 });
+            } else {
+                doHatch();
+            }
+        }
+
+        async function triggerAction(category, item) {
+            closeModals();
+            if (category === 'shop') {
+                if (item === 'meat') {
+                    await requestAction('feed');
+                } else if (item === 'egg') {
+                    await requestAction('buy_egg');
+                } else {
+                    if (tg && tg.showAlert) tg.showAlert(`Item ${item} is not yet fully implemented!`);
+                    else alert(`Item ${item} is not yet fully implemented!`);
+                }
+            } else {
+                if (tg && tg.showAlert) tg.showAlert(`Action ${category}:${item} is not yet fully implemented!`);
+                else alert(`Action ${category}:${item} is not yet fully implemented!`);
+            }
+        }
+
+        async function requestAction(actionName) {
+            const btnText = document.getElementById('lcd-menu-text');
+            const originalText = btnText.innerText;
+            btnText.innerText = 'WAIT...';
+
+            try {
+                const res = await fetch('/twa/api/action', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        initData: getInitData(),
+                        action: actionName.toLowerCase()
+                    })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.message) {
+                        showToast(data.message, "SUCCESS");
+                    } else if (data.result && data.result.hunger_recovered) {
+                        showToast(`Hunger +${data.result.hunger_recovered}`, "FED DIGIMON");
+                    }
+                    await fetchVitals();
+                } else {
+                    const errData = await res.json();
+                    showToast(`Error: ${errData.detail || 'Action failed'}`, "ACTION FAILED");
+                }
+            } catch (e) {
+                showToast('Network error during action.', 'NETWORK ERROR');
+            } finally {
+                btnText.innerText = originalText;
+                lcdState = 'IDLE';
+                updateLcdUI();
+            }
+        }
+
+        function lcdSelect() {
+            bounceSprite();
+            if (lcdState === 'MENU') {
+                const action = lcdMenus[currentMenuIdx];
+                if (action === 'HATCH') {
+                    requestHatch();
+                } else if (action === 'FEED') {
+                    requestAction('feed');
+                } else if (action === 'PLAY') {
+                    requestAction('play');
+                } else if (action === 'TRAIN') {
+                    lcdState = 'POMO';
+                    if (!pomoInterval) {
+                        pomoInterval = setInterval(() => {
+                            if (pomoTime > 0) {
+                                pomoTime--;
+                                document.getElementById('pomo-time').innerText = formatTime(pomoTime);
+                            } else {
+                                clearInterval(pomoInterval);
+                                pomoInterval = null;
+                                if (tg && tg.showAlert) tg.showAlert('Pomodoro Training complete! +EXP');
+                                else alert('Pomodoro Training complete! +EXP');
+                                lcdState = 'IDLE';
+                                updateLcdUI();
+                            }
+                        }, 1000);
+                    }
+                } else if (action === 'QUEST') {
+                    openModal('quest');
+                    lcdState = 'IDLE';
+                } else if (action === 'STATS') {
+                    openModal('evo');
+                    lcdState = 'IDLE';
+                }
+            } else if (lcdState === 'IDLE') {
+                lcdState = 'MENU';
+            }
+            updateLcdUI();
+        }
+
+        fetchVitals();
+        setInterval(fetchVitals, 60000);
+    </script>
+</body>
+
+</html>

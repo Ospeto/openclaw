@@ -3,7 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from game.models import DigimonState, Inventory, TaskSyncState
+from src.game.models import DigimonState, Inventory, TaskSyncState
 
 
 class DigimonRepository:

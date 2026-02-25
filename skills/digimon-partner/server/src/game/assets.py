@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 
-from game.encyclopedia import Digipedia
+from src.game.encyclopedia import Digipedia
 
 
 class AssetManager:
