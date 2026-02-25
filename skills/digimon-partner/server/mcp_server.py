@@ -85,27 +85,18 @@ async def list_tasks() -> str:
     from sqlalchemy import select
     from src.game import models
 
-    async with SessionLocal() as db:
-        res = await db.execute(
-            select(models.TaskSyncState).filter(
-                models.TaskSyncState.status == "pending",
-                models.TaskSyncState.source == "google_tasks",
-            )
-        )
-        tasks = res.scalars().all()
-        task_titles = [t.title for t in tasks]
-
     if not task_titles:
         from src.game import sync
         sm = sync.SyncManager()
         async with SessionLocal() as db_sync:
             await sm.sync_google_tasks(db_sync)
+            await sm.sync_notion_tasks(db_sync)
             
         async with SessionLocal() as db:
             res = await db.execute(
                 select(models.TaskSyncState).filter(
                     models.TaskSyncState.status == "pending",
-                    models.TaskSyncState.source == "google_tasks",
+                    models.TaskSyncState.source.in_(["google_tasks", "notion"])
                 )
             )
             tasks = res.scalars().all()
@@ -114,8 +105,8 @@ async def list_tasks() -> str:
     if not task_titles:
         return "You have ZERO pending tasks! Good job! Tell the user they are completely clear."
 
-    task_lines = [f"{i + 1}. {t.title} [ID: {t.id}]" for i, t in enumerate(tasks)]
-    output = "**Google Tasks:**\n" + "\n".join(f"- {t}" for t in task_lines)
+    task_lines = [f"{i + 1}. [{t.source}] {t.title} (ID: {t.id})" for i, t in enumerate(tasks)]
+    output = "**Pending Tasks:**\n" + "\n".join(f"- {t}" for t in task_lines)
     return f"PENDING TASKS:\n{output}\n\nTell the human they need to finish these to gain EXP and Food!"
 
 
@@ -141,8 +132,12 @@ async def complete_task(task_id: str, source: str) -> str:
             from src.game.google_api import GoogleIntegration
             google = GoogleIntegration()
             success = await asyncio.to_thread(google.complete_task, task_id)
+        elif source == "notion":
+            from src.game.notion_api import NotionIntegration
+            notion = NotionIntegration()
+            success = await asyncio.to_thread(notion.complete_task, task_id)
         else:
-            return f"Unknown source (only google_tasks supported): {source}"
+            return f"Unknown source (only google_tasks and notion supported): {source}"
 
         if success:
             task.status = "completed"
@@ -155,6 +150,25 @@ async def complete_task(task_id: str, source: str) -> str:
         else:
             return f"Failed to complete task '{task.title}'. API error occurred."
 
+
+@mcp.tool()
+async def get_todays_events() -> str:
+    """Check Google Calendar for upcoming events today."""
+    from src.game.google_api import GoogleIntegration
+    google = GoogleIntegration()
+    events = await asyncio.to_thread(google.get_upcoming_events)
+    
+    if not events:
+        return "You have no upcoming events on your calendar."
+        
+    lines = []
+    for e in events:
+        summary = e.get("summary", "Untitled Event")
+        start = e["start"].get("dateTime", e["start"].get("date"))
+        lines.append(f"- {summary} at {start}")
+        
+    output = "\n".join(lines)
+    return f"**Upcoming Calendar Events:**\n{output}\n\nTell the Tamer to prepare for these!"
 
 @mcp.tool()
 async def add_assignment(title: str, due_date: str = "", task_type: str = "Assignment") -> str:

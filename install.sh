@@ -39,7 +39,7 @@ WORKSPACE_DIR="$OPENCLAW_DIR/workspace"
 mkdir -p "$SKILLS_DIR"
 mkdir -p "$WORKSPACE_DIR"
 
-echo -e "${GREEN}[1/5] Setup API Integrations...${NC}"
+echo -e "${GREEN}[1/6] Setup API Integrations...${NC}"
 
 # Notion API Key
 if [ -f "$HOME/.config/notion/api_key" ]; then
@@ -73,20 +73,27 @@ else
 fi
 echo ""
 
-echo -e "${GREEN}[2/5] Installing Digimon Partner Skill...${NC}"
+echo -e "${GREEN}[2/6] Installing Digimon Partner Skill...${NC}"
 cp -r ./skills/digimon-partner "$SKILLS_DIR/"
 
-echo -e "${GREEN}[3/5] Setting up Python dependencies via uv...${NC}"
+echo -e "${GREEN}[3/6] Setting up Python dependencies via uv...${NC}"
 cd "$SKILLS_DIR/digimon-partner/server"
 uv sync
 cd - > /dev/null
 
-echo -e "${GREEN}[4/5] Updating Persona and Agents (SOUL.md & AGENTS.md)...${NC}"
+echo -e "${GREEN}[4/6] Updating Persona and Agents (SOUL.md & AGENTS.md)...${NC}"
 cp ./docs/reference/templates/SOUL.md "$WORKSPACE_DIR/SOUL.md"
 cp ./docs/reference/templates/AGENTS.md "$WORKSPACE_DIR/AGENTS.md"
 echo -e "${YELLOW}Note: Your OpenClaw persona has been overwritten with the Digimon Partner persona.${NC}"
 
-echo -e "${GREEN}[5/5] Restarting OpenClaw Gateway...${NC}"
+echo -e "${GREEN}[5/6] Registering Proactive Digimon Cron Jobs...${NC}"
+openclaw cron rm "Digimon Morning Push" 2>/dev/null || true
+openclaw cron rm "Digimon Evening Review" 2>/dev/null || true
+openclaw cron add --name "Digimon Morning Push" --cron "0 9 * * *" --message "Check my Google Calendar and pending Notion/Google tasks for today. Act as my Digimon partner, summarize what I have to do today, and aggressively encourage me to start my day!" --announce --to "last" || true
+openclaw cron add --name "Digimon Evening Review" --cron "0 21 * * *" --message "Check my pending tasks. Act as my Digimon partner, scold me if I still have tasks to do or praise me if I cleared them. Also tell me my hunger and energy!" --announce --to "last" || true
+echo -e "${GREEN}✓ Morning and Evening Digimon Push reminders registered.${NC}"
+
+echo -e "${GREEN}[6/6] Restarting OpenClaw Gateway...${NC}"
 openclaw gateway restart || echo -e "${YELLOW}Gateway restart failed, it might not be running.${NC}"
 
 echo -e "${BLUE}================================================${NC}"
